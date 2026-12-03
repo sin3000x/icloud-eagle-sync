@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iCloud ⇄ Eagle 内容双向同步</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <h1>iCloud ⇄ Eagle 内容双向同步</h1>
+        <p class="subtitle">按文件内容哈希匹配 · 目录结构解耦 · 双向重命名 · 回收站安全删除</p>
+      </div>
+      <div class="status-group">
+        <div class="pill" id="pill-eagle">
+          <span class="dot"></span>
+          <span class="pill-text">检测 Eagle 中...</span>
+        </div>
+        <div class="pill" id="pill-helper">
+          <span class="dot"></span>
+          <span class="pill-text">检测重命名插件...</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-refresh-status" title="刷新连接状态">刷新状态</button>
+      </div>
+    </header>
+
+    <!-- Config Card -->
+    <section class="card">
+      <div class="field-row">
+        <label for="input-icloud">iCloud 素材文件夹</label>
+        <div class="input-group">
+          <input type="text" id="input-icloud" placeholder="/Users/.../Library/Mobile Documents/com~apple~CloudDocs/..." />
+          <button class="btn btn-secondary" id="btn-pick-icloud">选择文件夹</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label for="input-eagle">移动硬盘 Eagle 库 (.library)</label>
+        <div class="input-group">
+          <input type="text" id="input-eagle" placeholder="/Volumes/.../Backup.library" />
+          <button class="btn btn-secondary" id="btn-pick-eagle">选择资源库</button>
+        </div>
+      </div>
+
+      <div class="options-grid">
+        <div class="option-item">
+          <label for="select-policy">重命名冲突策略</label>
+          <select id="select-policy">
+            <option value="readable">自动优先保留可读名称（推荐）</option>
+            <option value="ask">全部手动逐条确认</option>
+            <option value="icloud">一律以 iCloud 为准</option>
+            <option value="eagle">一律以 Eagle 为准</option>
+            <option value="newer">以较新修改时间为准</option>
+            <option value="skip">跳过所有冲突</option>
+          </select>
+        </div>
+
+        <div class="option-item">
+          <label for="input-from-eagle">Eagle 独有导回目录名</label>
+          <input type="text" id="input-from-eagle" value="_From_Eagle" />
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <label class="checkbox">
+          <input type="checkbox" id="chk-fast-size" checked />
+          <span>云端占位符精确大小快速匹配（省流量）</span>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" id="chk-evict" />
+          <span>按需下载后自动释放本地空间 (brctl evict)</span>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" id="chk-no-delete" />
+          <span>本次不执行任何删除（只增、只改名）</span>
+        </label>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn btn-primary" id="btn-scan">1. 扫描预览 (Dry-Run)</button>
+        <button class="btn btn-success" id="btn-apply" disabled>2. 确认执行同步</button>
+        <span class="action-hint" id="action-hint">先点击「扫描预览」，确认无误后再执行同步。</span>
+      </div>
+    </section>
+
+    <!-- Error / Notice Banner -->
+    <div class="banner hidden" id="banner"></div>
+
+    <!-- Summary Cards -->
+    <section class="stats-grid hidden" id="stats-section">
+      <div class="stat-card" data-tab="add_to_eagle">
+        <div class="stat-value" id="cnt-add-eagle">0</div>
+        <div class="stat-label">iCloud → Eagle 新增</div>
+      </div>
+      <div class="stat-card" data-tab="add_to_icloud">
+        <div class="stat-value" id="cnt-add-icloud">0</div>
+        <div class="stat-label">Eagle → iCloud 导回</div>
+      </div>
+      <div class="stat-card" data-tab="rename_eagle">
+        <div class="stat-value" id="cnt-rename-eagle">0</div>
+        <div class="stat-label">重命名 → Eagle</div>
+      </div>
+      <div class="stat-card" data-tab="rename_icloud">
+        <div class="stat-value" id="cnt-rename-icloud">0</div>
+        <div class="stat-label">重命名 → iCloud</div>
+      </div>
+      <div class="stat-card danger" data-tab="trash">
+        <div class="stat-value" id="cnt-trash">0</div>
+        <div class="stat-label">移入回收站</div>
+      </div>
+      <div class="stat-card warn" data-tab="conflicts">
+        <div class="stat-value" id="cnt-conflicts">0</div>
+        <div class="stat-label">待确认冲突</div>
+      </div>
+      <div class="stat-card" data-tab="needs_download">
+        <div class="stat-value" id="cnt-download">0</div>
+        <div class="stat-label">待按需下载</div>
+      </div>
+      <div class="stat-card muted">
+        <div class="stat-value" id="cnt-synced">0</div>
+        <div class="stat-label">已完全一致</div>
+      </div>
+    </section>
+
+    <!-- Details Tabs -->
+    <section class="card hidden" id="details-section">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="add_to_eagle">导入 Eagle</button>
+        <button class="tab" data-tab="add_to_icloud">导回 iCloud</button>
+        <button class="tab" data-tab="rename_eagle">重命名 Eagle</button>
+        <button class="tab" data-tab="rename_icloud">重命名 iCloud</button>
+        <button class="tab" data-tab="trash">移入回收站</button>
+        <button class="tab" data-tab="conflicts">重命名冲突</button>
+        <button class="tab" data-tab="needs_download">云端占位符</button>
+      </div>
+      <div class="tab-content" id="tab-content"></div>
+    </section>
+
+    <!-- Live Logs -->
+    <section class="card">
+      <div class="log-header">
+        <span class="log-title">运行日志</span>
+        <button class="btn btn-ghost btn-sm" id="btn-clear-log">清空</button>
+      </div>
+      <pre class="log-box" id="log-box">准备就绪。</pre>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
