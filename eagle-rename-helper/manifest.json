@@ -1,0 +1,12 @@
+{
+  "id": "icloud-eagle-sync-rename-helper",
+  "version": "1.0.0",
+  "platform": "all",
+  "arch": "all",
+  "name": "iCloud Sync Rename Helper",
+  "main": {
+    "url": "index.html",
+    "width": 520,
+    "height": 420
+  }
+}

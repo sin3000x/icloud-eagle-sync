@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>iCloud Sync Rename Helper</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: #1e1e1e;
+      color: #e5e5e5;
+      margin: 0;
+      padding: 18px;
+      font-size: 13px;
+    }
+    h2 { margin: 0 0 8px 0; font-size: 16px; }
+    .status {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #2b2b2b;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .ok { color: #52c41a; font-weight: 600; }
+    .warn { color: #faad14; font-weight: 600; }
+    .btn-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    button {
+      background: #1677ff;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { background: #4096ff; }
+    button.secondary { background: #3a3a3a; }
+    button.secondary:hover { background: #4a4a4a; }
+    #log {
+      background: #141414;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 10px;
+      height: 200px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h2>iCloud Sync Rename Helper</h2>
+  <div class="status" id="status">正在初始化插件...</div>
+
+  <div class="btn-row">
+    <button id="btn-apply-pending">一键应用待处理重命名</button>
+    <button id="btn-clear-log" class="secondary">清空日志</button>
+  </div>
+
+  <div id="log"></div>
+  <script src="js/plugin.js"></script>
+</body>
+</html>
